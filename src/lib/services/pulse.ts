@@ -34,7 +34,7 @@ export function summarisePulse(csv: string): PulseSummary | null {
 
 /**
  * Line and area paths for a width×height box, on a log scale like Pulsi's own chart.
- * A night without a figure is a gap, never a zero.
+ * As on Pulsi's chart, a night without a figure is skipped: the line runs on to the next measured night, never down to zero.
  */
 export function pulsePaths(nights: PulseNight[], width = 260, height = 96) {
 	const figures = nights.flatMap((n) => (n.peak && n.peak > 0 ? [n.peak] : []));
@@ -42,19 +42,10 @@ export function pulsePaths(nights: PulseNight[], width = 260, height = 96) {
 	const span = Math.log(Math.max(...figures)) - lo || 1;
 	const x = (i: number) => ((i / Math.max(nights.length - 1, 1)) * width).toFixed(1);
 	const y = (peak: number) => (height - 8 - ((Math.log(Math.max(peak, Math.exp(lo))) - lo) / span) * (height - 16)).toFixed(1);
-	let line = '';
-	let area = '';
-	let run: string[] = [];
-	const close = () => {
-		if (!run.length) return;
-		// A lone night still shows: a zero-length segment draws as a dot with round caps.
-		line += `M${run.join(' L')}${run.length === 1 ? ` L${run[0]}` : ''} `;
-		if (run.length > 1) area += `M${run[0].split(',')[0]},${height} L${run.join(' L')} L${run[run.length - 1].split(',')[0]},${height} Z `;
-		run = [];
-	};
-	nights.forEach((n, i) => (n.peak === null ? close() : run.push(`${x(i)},${y(n.peak)}`)));
-	close();
-	return { line: line.trim(), area: area.trim() };
+	const points = nights.flatMap((n, i) => (n.peak === null ? [] : [`${x(i)},${y(n.peak)}`]));
+	if (!points.length) return { line: '', area: '' };
+	const [first, last] = [points[0], points[points.length - 1]].map((p) => p.split(',')[0]);
+	return { line: `M${points.join(' L')}`, area: `M${first},${height} L${points.join(' L')} L${last},${height} Z` };
 }
 
 /** "2026-06-20" → "20 qershor". */
