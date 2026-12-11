@@ -2,12 +2,13 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import SiteFrame from "../components/SiteFrame.astro";
 import { siteCopy } from "../data/site";
+import { PULSE_URL, loadPulse, pulseDate, pulsePaths, pulseShortDate } from "../lib/services/pulse";
 
 const locale = "sq";
 const copy = siteCopy[locale];
-const pulseUrl = "https://www.diaspora-zbarkon.com/pulsi";
-const pulsePoints =
-  "0.0,88.0 5.4,79.5 10.8,75.5 16.3,77.9 21.7,84.0 27.1,82.3 32.5,50.0 37.9,79.1 43.3,59.6 48.8,80.0 54.2,68.0 59.6,69.4 65.0,67.8 70.4,77.4 75.8,73.2 81.3,81.7 86.7,83.7 92.1,82.9 97.5,84.4 102.9,85.2 108.3,8.0 113.8,85.7 119.2,85.5 124.6,86.3 130.0,87.4 135.4,85.8 140.8,86.6 146.3,84.9 151.7,86.2 157.1,84.0 162.5,80.7 167.9,86.7 173.3,85.7 178.8,87.1 184.2,41.6 189.6,86.1 195.0,87.6 200.4,88.0 205.8,85.5 211.3,84.3 216.7,86.1 222.1,83.1 227.5,87.1 232.9,86.9 238.3,86.8 243.8,87.6 249.2,86.8 254.6,86.6 260.0,84.3";
+// Live from Pulsi's open data; without it the page keeps its text and link.
+const pulse = await loadPulse();
+const paths = pulse && pulsePaths(pulse.nights);
 ---
 
 <BaseLayout
@@ -26,9 +27,11 @@ const pulsePoints =
             <span>ditë pas dite.</span>
           </h1>
           <p class="pulse-body">
-            Ndiq pulsin e protestës: pjesëmarrje e dokumentuar qartësisht në kamera,
-            përgjatë një muaji, me momentet kyçe: nga vala e parë e 6 qershorit te
-            marshimi drejt Rinasit dhe kulmi i diasporës më 20 qershor.
+            Ndiq pulsin e protestës: pjesëmarrje e dokumentuar qartësisht në kamera, natë pas nate që nga
+            31 maji, me momentet kyçe: vala e parë e 6 qershorit, marshimi drejt Rinasit dhe kulmi i diasporës
+            më 20 qershor, protesta mbarëkombëtare e 4 korrikut, përplasjet te Kuvendi gjatë verës, marshimet e
+            diasporës në gusht dhe shtator, bllokimi i Kryeministrisë më 1 shtator, 100 ditë protestë më
+            7 shtator, protestat e studentëve në tetor dhe Dita e Pavarësisë më 28 nëntor.
           </p>
 
           <ul class="pulse-stats" aria-label="Shifrat kryesore">
@@ -40,48 +43,59 @@ const pulsePoints =
               <strong>20.06</strong>
               <span>dita më e madhe</span>
             </li>
-            <li>
-              <strong>100K+</strong>
-              <span>vlerësim në shesh</span>
-            </li>
+            {pulse && (
+              <li>
+                <strong>{pulse.nights.length}</strong>
+                <span>ditë radhazi në shesh</span>
+              </li>
+            )}
           </ul>
 
-          <a class="button button--primary pulse-button" href={pulseUrl} target="_blank" rel="noreferrer">
+          <a class="button button--primary pulse-button" href={PULSE_URL} target="_blank" rel="noopener">
             <span class="pulse-button__icon" aria-hidden="true">⌁</span>
             Shiko pulsin e protestës
             <span aria-hidden="true">↗</span>
           </a>
         </div>
 
-        <figure class="pulse-preview">
-          <figcaption>
-            <span>Pjesëmarrja e dokumentuar</span>
-            <strong>6–20 qershor</strong>
-          </figcaption>
-          <svg viewBox="0 0 260 96" preserveAspectRatio="none" role="img" aria-label="Grafik i pulsit të pjesëmarrjes">
-            <defs>
-              <linearGradient id="pulse-spark" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.4" />
-                <stop offset="100%" stop-color="var(--accent)" stop-opacity="0" />
-              </linearGradient>
-            </defs>
-            <polygon points={`0,96 ${pulsePoints} 260,96`} fill="url(#pulse-spark)" />
-            <polyline
-              points={pulsePoints}
-              fill="none"
-              stroke="var(--accent-strong)"
-              stroke-width="2.4"
-              stroke-linejoin="round"
-              stroke-linecap="round"
-              vector-effect="non-scaling-stroke"
-            />
-          </svg>
-          <div class="pulse-axis" aria-hidden="true">
-            <span>6 qershor</span>
-            <span>20 qershor</span>
-            <span>Sot</span>
-          </div>
-        </figure>
+        {pulse && paths && (
+          <a class="pulse-preview" href={PULSE_URL} target="_blank" rel="noopener">
+            <figure>
+              <figcaption>
+                <span>Pjesëmarrja e dokumentuar</span>
+                <strong>{pulseShortDate(pulse.nights[0].date)}–{pulseShortDate(pulse.last.date)}</strong>
+              </figcaption>
+              <svg
+                viewBox="0 0 260 96"
+                preserveAspectRatio="none"
+                role="img"
+                aria-label={`Grafik i pulsit të pjesëmarrjes, ${pulseDate(pulse.nights[0].date)} – ${pulseDate(pulse.last.date)}; vija i kapërcen netët pa shifër`}
+              >
+                <defs>
+                  <linearGradient id="pulse-spark" x1="0" x2="0" y1="0" y2="1">
+                    <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.4" />
+                    <stop offset="100%" stop-color="var(--accent)" stop-opacity="0" />
+                  </linearGradient>
+                </defs>
+                <path d={paths.area} fill="url(#pulse-spark)" />
+                <path
+                  d={paths.line}
+                  fill="none"
+                  stroke="var(--accent-strong)"
+                  stroke-width="2.4"
+                  stroke-linejoin="round"
+                  stroke-linecap="round"
+                  vector-effect="non-scaling-stroke"
+                />
+              </svg>
+              <div class="pulse-axis" aria-hidden="true">
+                <span>{pulseDate(pulse.nights[0].date)}</span>
+                <span>{pulseDate(pulse.last.date)}</span>
+              </div>
+              <p class="pulse-cta">Shiko çdo natë, shënimet dhe metodologjinë te Pulsi <span aria-hidden="true">↗</span></p>
+            </figure>
+          </a>
+        )}
       </section>
 
       <section class="pulse-note">
@@ -90,7 +104,7 @@ const pulsePoints =
           Të dhënat e plota, kronologjia dhe metodologjia gjenden te platforma{" "}
           <strong>Diaspora Zbarkon.</strong>
         </p>
-        <a href={pulseUrl} target="_blank" rel="noreferrer">Hap platformën ↗</a>
+        <a href={PULSE_URL} target="_blank" rel="noopener">Hap platformën ↗</a>
       </section>
     </main>
 
@@ -499,6 +513,28 @@ const pulsePoints =
     text-decoration: underline;
     text-decoration-thickness: 0.15rem;
     text-underline-offset: 0.25rem;
+  }
+
+  .pulse-preview {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .pulse-preview figure {
+    margin: 0;
+  }
+
+  .pulse-cta {
+    margin: 1rem 0 0;
+    color: var(--accent-strong);
+    font-size: 0.9rem;
+    font-weight: 800;
+  }
+
+  .pulse-preview:hover .pulse-cta,
+  .pulse-preview:focus-visible .pulse-cta {
+    text-decoration: underline;
   }
 
   @media (max-width: 900px) {
